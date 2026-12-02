@@ -23,8 +23,8 @@ export default function Login({ onLogin }) {
         body: JSON.stringify({ email, password: pw }),
       })
       if (!response.ok) throw new Error('Login gagal.')
-      const { user } = await response.json()
-      onLogin(user)
+      const { user, token } = await response.json()
+      onLogin(user, token)
     } catch {
       const remaining = left - 1
       setLeft(remaining)

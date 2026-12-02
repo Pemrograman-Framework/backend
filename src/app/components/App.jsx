@@ -24,6 +24,7 @@ const titles = {
 
 export default function App() {
   const [user, setUser, userLoaded] = useStoredState('ab-user', null)
+  const [token, setToken] = useStoredState('ab-token', null)
   const [db, setDb] = useState(seed)
   const [dbLoaded, setDbLoaded] = useState(false)
   const [apiError, setApiError] = useState('')
@@ -40,10 +41,14 @@ export default function App() {
   useEffect(() => {
     if (!userLoaded || !user) return
     let active = true
-    fetch(`${apiBaseUrl}/data`, { credentials: 'include' })
+    fetch(`${apiBaseUrl}/data`, {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
       .then(async (response) => {
         if (response.status === 401) {
           setUser(null)
+          setToken(null)
           throw new Error('Sesi berakhir. Silakan masuk kembali.')
         }
         if (!response.ok) throw new Error('Backend tidak dapat memuat data.')
@@ -60,7 +65,7 @@ export default function App() {
       })
       .finally(() => { if (active) setDbLoaded(true) })
     return () => { active = false }
-  }, [setUser, user, userLoaded])
+  }, [setToken, setUser, token, user, userLoaded])
   const go = (p) => { router.push(p); window.scrollTo(0, 0) }
   // Kirim satu perubahan ke backend (id sementara dari item baru diganti id asli dari server)
   const send = async (key, op) => {
@@ -77,11 +82,15 @@ export default function App() {
     const response = await fetch(path, {
       method: op.method,
       credentials: 'include',
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: body ? JSON.stringify(body) : undefined,
     })
     if (response.status === 401) {
       setUser(null)
+      setToken(null)
       throw new Error('Sesi berakhir. Silakan masuk kembali.')
     }
     const data = await response.json().catch(() => ({}))
@@ -90,7 +99,10 @@ export default function App() {
   }
   const reload = async () => {
     try {
-      const response = await fetch(`${apiBaseUrl}/data`, { credentials: 'include' })
+      const response = await fetch(`${apiBaseUrl}/data`, {
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      })
       if (!response.ok) return
       const data = await response.json()
       dbRef.current = data
@@ -130,16 +142,20 @@ export default function App() {
   }
   const notify = (title, msg) => setToast({ title, msg, id: Date.now() })
   const logout = () => {
-    fetch(`${apiBaseUrl}/auth/logout`, { method: 'POST', credentials: 'include' })
+    fetch(`${apiBaseUrl}/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
       .catch(() => {})
-      .finally(() => { setDbLoaded(false); setUser(null); go('/') })
+      .finally(() => { setDbLoaded(false); setToken(null); setUser(null); go('/') })
   }
 
   if (!userLoaded || (user && !dbLoaded)) {
     return <div className="app-loading" role="status" aria-label="Memuat aplikasi" />
   }
 
-  if (!user) return <Login onLogin={(u) => { setDbLoaded(false); setUser(u); go('/dashboard') }} />
+  if (!user) return <Login onLogin={(u, t) => { setDbLoaded(false); setToken(t); setUser(u); go('/dashboard') }} />
 
   const [, page = 'dashboard', sub] = pathname.split('/')
   const key = titles[page] ? page : 'dashboard'
