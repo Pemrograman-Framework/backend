@@ -222,7 +222,7 @@ async function seed(conn, log) {
       'INSERT INTO users (name,email,password_hash,role,location,status,created_at) VALUES (?,?,?,?,?,?,?)',
       [name, email, hash, role, location, 'Aktif', joined || new Date()]
     );
-    log(`Akun contoh: ${email} / ${pw}`);
+    log('Akun contoh berhasil dibuat.');
   }
   const author = userId['ayupatricia@gmail.com'];
   const warehouse = userId['aliyah@gmail.com'];

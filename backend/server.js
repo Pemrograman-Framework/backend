@@ -48,9 +48,22 @@ app.use((err, req, res, next) => {
 });
 
 const { bootstrap } = require('./database/bootstrap');
+const bootstrapPromise = bootstrap();
 
-// Siapkan database (tabel, kolom baru, data contoh) lalu nyalakan server
-bootstrap()
+async function handler(req, res) {
+  const result = await bootstrapPromise;
+  if (!result.ok) {
+    console.error('Tabel di database belum cocok dengan yang dibutuhkan backend:\n' + result.problems.join('\n'));
+    return res.status(500).json({ status: 'error', message: 'Skema database belum sesuai.' });
+  }
+  return app(req, res);
+}
+
+module.exports = handler;
+
+// Siapkan database sebelum menerima request lokal.
+if (require.main === module) {
+  bootstrapPromise
   .then((r) => {
     if (!r.ok) {
       console.error('Tabel di database belum cocok dengan yang dibutuhkan backend:\n' + r.problems.join('\n'));
@@ -64,3 +77,4 @@ bootstrap()
     console.error('Pastikan MySQL di XAMPP sudah Start dan isi backend/.env sudah benar.');
     process.exit(1);
   });
+}
