@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
+const connectionOptions = require('./connectionOptions');
 
 const DB = process.env.DB_NAME || 'anna_brew';
 const SEED_KEY = 'seed_v2';
@@ -153,10 +154,7 @@ const USERS = [
 // ---------------------------------------------------------------- Proses
 async function bootstrap(log = console.log) {
   const conn = await mysql.createConnection({
-    host: process.env.DB_HOST || 'localhost',
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
+    ...connectionOptions(),
     multipleStatements: true,
     decimalNumbers: true,
   });
