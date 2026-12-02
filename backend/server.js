@@ -30,6 +30,7 @@ app.use('/api', require('./routes/catalog')); // /products, /suppliers, /search
 app.use('/api/purchase-orders', require('./routes/purchaseOrders'));
 app.use('/api/discrepancies', require('./routes/discrepancies'));
 app.use('/api/assistant', require('./routes/assistant'));
+app.use('/api/gemini', require('./routes/gemini'));
 app.use('/api/data', require('./routes/data')); // data untuk web
 
 app.use((req, res) => {
