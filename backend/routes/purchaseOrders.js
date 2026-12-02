@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const { saveImage } = require('../utils/uploads');
+const { parseImage, imageName } = require('../utils/uploads');
 const pool = require('../db');
 const { wrap, httpError } = require('../utils/http');
 const { tokens, like } = require('../utils/search');
@@ -151,7 +151,7 @@ router.patch('/:id(\\d+)/status', wrap(async (req, res) => {
 }));
 
 // POST /api/purchase-orders/:id/receive
-// { items: [{ item_id, good, damaged }], discrepancy?: { item_id, type, description, photo_name } }
+// { items: [{ item_id, good, damaged }], discrepancy?: { item_id, type, description, photo_data } }
 router.post('/:id(\\d+)/receive', wrap(async (req, res) => {
   const id = Number(req.params.id);
   const { items, discrepancy } = req.body || {};
@@ -210,15 +210,19 @@ router.post('/:id(\\d+)/receive', wrap(async (req, res) => {
     if (discrepancy) {
       const target = summary.find((s) => s.item_id === Number(discrepancy.item_id));
       if (!target || target.damaged <= 0) throw httpError(422, 'Laporan masalah harus mengacu pada item yang bermasalah.');
+      if (!discrepancy.photo_data) throw httpError(422, 'Foto bukti wajib dilampirkan.');
       const type = ISSUE_TYPES.includes(discrepancy.type) ? discrepancy.type : ISSUE_TYPES[0];
-      const savedPhoto = saveImage(discrepancy.photo_data);
+      const photo = parseImage(discrepancy.photo_data);
+      const photoName = imageName(photo.mimeType);
       const seq = await nextSeq(conn, 'discrepancies', 'disc_number');
       const discNumber = `DISC-${new Date().getFullYear()}-${String(seq).padStart(3, '0')}`;
       await conn.query(
-        `INSERT INTO discrepancies (disc_number, po_id, po_item_id, type, qty_problem, qty_good, description, photo_name, status, reported_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?)`,
+        `INSERT INTO discrepancies
+           (disc_number, po_id, po_item_id, type, qty_problem, qty_good, description, photo_name, photo_data, photo_mime_type, status, reported_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?)`,
         [discNumber, id, target.item_id, type, target.damaged, target.good,
-         String(discrepancy.description || '').slice(0, 500), savedPhoto || String(discrepancy.photo_name || '').slice(0, 200), req.user.id]
+         String(discrepancy.description || '').slice(0, 500), photoName,
+         photo.buffer, photo.mimeType, req.user.id]
       );
       disc = { disc_number: discNumber, type, qty_problem: target.damaged, qty_good: target.good, product_name: target.product_name, unit: target.unit, ordered: target.ordered };
     }

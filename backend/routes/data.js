@@ -159,7 +159,10 @@ async function loadPos(onlyNumber) {
 
 async function loadDiscrepancies(onlyNumber) {
   const [rows] = await pool.query(
-    `SELECT d.*, po.po_number, s.name AS supplier_name, p.name AS product_name, p.unit, i.unit_price, u.name AS reporter
+    `SELECT d.id, d.disc_number, d.type, d.qty_problem, d.qty_good, d.description,
+            d.photo_name, d.photo_data IS NOT NULL AS has_photo_blob, d.status, d.reported_by,
+            d.loss, d.qty_label, d.reported_label, d.created_at,
+            po.po_number, s.name AS supplier_name, p.name AS product_name, p.unit, i.unit_price, u.name AS reporter
        FROM discrepancies d
        JOIN purchase_orders po ON po.id = d.po_id
        JOIN suppliers s ON s.id = po.supplier_id
@@ -181,7 +184,9 @@ async function loadDiscrepancies(onlyNumber) {
     rugi: d.loss != null ? Number(d.loss) : Number(d.qty_problem) * Number(d.unit_price),
     qty: d.qty_label || `${d.qty_problem} ${d.unit}`,
     by: d.reported_label || d.reporter || '-',
-    foto: uploads.exists(d.photo_name) ? '/uploads/' + d.photo_name : null,
+    foto: d.photo_name && (d.has_photo_blob || uploads.exists(d.photo_name))
+      ? '/uploads/' + d.photo_name
+      : null,
   }));
 }
 

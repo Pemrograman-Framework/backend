@@ -18,7 +18,7 @@ const EXPECTED = {
   purchase_orders: ['id', 'po_number', 'supplier_id', 'created_by', 'status', 'subtotal', 'tax', 'total', 'ordered_at', 'expected_at'],
   purchase_order_items: ['id', 'po_id', 'product_id', 'quantity', 'unit_price', 'subtotal', 'received_good', 'received_damaged'],
   purchase_order_logs: ['id', 'po_id', 'user_id', 'action', 'note', 'created_at'],
-  discrepancies: ['id', 'disc_number', 'po_id', 'po_item_id', 'type', 'qty_problem', 'qty_good', 'description', 'photo_name', 'status', 'reported_by', 'loss', 'qty_label', 'reported_label', 'created_at'],
+  discrepancies: ['id', 'disc_number', 'po_id', 'po_item_id', 'type', 'qty_problem', 'qty_good', 'description', 'photo_name', 'photo_data', 'photo_mime_type', 'status', 'reported_by', 'loss', 'qty_label', 'reported_label', 'created_at'],
 };
 
 // Kolom tambahan untuk web. Ditambahkan otomatis bila tabel lama belum punya (data tidak berubah).
@@ -34,6 +34,8 @@ const MIGRATIONS = {
     ['stock', 'DECIMAL(14,2) NOT NULL DEFAULT 0'],
   ],
   discrepancies: [
+    ['photo_data', 'MEDIUMBLOB NULL'],
+    ['photo_mime_type', 'VARCHAR(30) NULL'],
     ['loss', 'DECIMAL(14,2) NULL'],
     ['qty_label', 'VARCHAR(100) NULL'],
     ['reported_label', 'VARCHAR(100) NULL'],
