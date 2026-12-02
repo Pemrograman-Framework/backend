@@ -39,7 +39,13 @@ router.post('/login', wrap(async (req, res) => {
   }
   const token = jwt.sign({ id: user.id, role: user.role }, SECRET, { expiresIn: '7d' });
   // Cookie httpOnly dipakai oleh web; aplikasi mobile memakai token di body
-  res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: 7 * 86400000, path: '/' });
+  res.cookie(COOKIE, token, {
+    httpOnly: true,
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
+    maxAge: 7 * 86400000,
+    path: '/',
+  });
   res.json({ status: 'success', token, user: publicUser(user) });
 }));
 
