@@ -8,6 +8,14 @@ module.exports = {
   jwtSecret: process.env.JWT_SECRET || 'dev-secret-change-me',
   // Password awal untuk akun yang dibuat dari halaman Kelola User (web)
   defaultUserPassword: process.env.DEFAULT_USER_PASSWORD || 'Anna2026!',
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: Number(process.env.SMTP_PORT || 587),
+    secure: process.env.SMTP_SECURE === 'true',
+    user: process.env.SMTP_USER || '',
+    password: process.env.SMTP_PASS || '',
+    from: process.env.SMTP_FROM || '',
+  },
   clientOrigins: (process.env.CLIENT_ORIGIN || 'http://localhost:3000,http://127.0.0.1:3000')
     .split(',')
     .map((s) => s.trim())

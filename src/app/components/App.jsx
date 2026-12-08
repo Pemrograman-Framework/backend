@@ -160,7 +160,7 @@ export default function App() {
   const [, page = 'dashboard', sub] = pathname.split('/')
   const key = titles[page] ? page : 'dashboard'
   const open = db.discrepancies.filter((d) => !['Selesai', 'Ditutup'].includes(d.st)).length
-  const c = { db, set, go, q, notify, user, open, sub }
+  const c = { db, set, go, q, notify, user, token, open, sub }
   const nav = [['dashboard', 'Dashboard', LayoutDashboard, 0, 'Home'], ['monitoring', 'Monitoring PO', FileText, 0, 'PO'], ['discrepancy', 'Review Discrepancy', AlertTriangle, open, 'Review'], ['master', 'Master Data', Database, 0, 'Master'], ['users', 'Kelola User', UsersIcon, 0, 'User']]
   const [h, s] = titles[key]
   const Page = { dashboard: Dashboard, monitoring: Monitoring, discrepancy: Discrepancy, master: MasterData, users: Users }[key]

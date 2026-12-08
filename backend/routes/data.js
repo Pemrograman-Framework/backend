@@ -202,6 +202,20 @@ router.get('/', wrap(async (req, res) => {
   res.json({ pos, suppliers, products, users, discrepancies });
 }));
 
+router.put('/users/:id/password', requireRole(...MANAGERS), wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  const password = (req.body || {}).password;
+  if (!Number.isSafeInteger(id) || id < 1) throw httpError(404, 'User tidak ditemukan.');
+  if (typeof password !== 'string' || password.length < 8) {
+    throw httpError(422, 'Gunakan password minimal 8 karakter.');
+  }
+  const [rows] = await pool.query('SELECT id FROM users WHERE id=?', [id]);
+  if (!rows.length) throw httpError(404, 'User tidak ditemukan.');
+  const hash = await bcrypt.hash(password, 10);
+  await pool.query('UPDATE users SET password_hash=?, otp_code=NULL, otp_expires_at=NULL WHERE id=?', [hash, id]);
+  res.json({ status: 'success', message: 'Password user berhasil diubah.' });
+}));
+
 // ---------------------------------------------------------------- supplier
 const duplicate = (e, message) => {
   if (e && e.code === 'ER_DUP_ENTRY') throw httpError(409, message);

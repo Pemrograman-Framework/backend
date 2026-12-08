@@ -1,11 +1,13 @@
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { randomInt } = require('crypto');
 const pool = require('../db');
 const authMw = require('../middleware/auth');
 const { SECRET, COOKIE } = authMw;
 const { isProd } = require('../config');
 const { wrap, httpError } = require('../utils/http');
+const { sendPasswordResetCode } = require('../utils/mailer');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -49,9 +51,7 @@ router.post('/login', wrap(async (req, res) => {
   res.json({ status: 'success', token, user: publicUser(user) });
 }));
 
-// POST /api/auth/forgot  -> kirim kode OTP 4 digit
-// Belum ada layanan email: kode dicetak di terminal backend. Saat NODE_ENV bukan production,
-// kode juga dikembalikan di field devOtp supaya bisa dites langsung dari aplikasi.
+// POST /api/auth/forgot -> kirim kode OTP 4 digit melalui email
 router.post('/forgot', wrap(async (req, res) => {
   const email = String((req.body || {}).email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) {
@@ -60,13 +60,25 @@ router.post('/forgot', wrap(async (req, res) => {
   const [rows] = await pool.query('SELECT id FROM users WHERE email=?', [email]);
   const body = { status: 'success', message: 'Jika email terdaftar, kode OTP telah dikirim.' };
   if (rows.length) {
-    const otp = String(Math.floor(1000 + Math.random() * 9000));
+    const otp = String(randomInt(1000, 10000));
     await pool.query(
       'UPDATE users SET otp_code=?, otp_expires_at=DATE_ADD(NOW(), INTERVAL 10 MINUTE) WHERE id=?',
       [otp, rows[0].id]
     );
-    console.log(`[OTP] ${email} -> ${otp} (berlaku 10 menit)`);
-    if (process.env.NODE_ENV !== 'production') body.devOtp = otp;
+    try {
+      await sendPasswordResetCode(email, otp);
+    } catch (error) {
+      console.error('Gagal mengirim email OTP reset password:', error);
+      try {
+        await pool.query(
+          'UPDATE users SET otp_code=NULL, otp_expires_at=NULL WHERE id=? AND otp_code=?',
+          [rows[0].id, otp]
+        );
+      } catch (cleanupError) {
+        console.error('Gagal membatalkan OTP reset password setelah email gagal:', cleanupError);
+      }
+      throw httpError(502, 'Email OTP gagal dikirim. Periksa konfigurasi email lalu coba lagi.');
+    }
   }
   res.json(body);
 }));
@@ -79,7 +91,7 @@ router.post('/verify-otp', wrap(async (req, res) => {
     'SELECT id FROM users WHERE email=? AND otp_code=? AND otp_expires_at > NOW()',
     [email, otp]
   );
-  if (!rows.length || otp.length !== 4) {
+  if (!rows.length || !/^\d{4}$/.test(otp)) {
     throw httpError(400, 'Kode OTP salah atau sudah kedaluwarsa.');
   }
   const resetToken = jwt.sign({ id: rows[0].id, purpose: 'reset' }, SECRET, { expiresIn: '10m' });
