@@ -24,8 +24,9 @@ the current database; it is not permission to change a deployed database.
   protected CA file; the runtime adapter continues to use `DB_SSL_CA`.
 - Generate and validate the client with `npm run prisma:generate` and
   `npm run prisma:validate`.
-- The root production build runs `npm run prisma:generate` before `next build`, so
-  deployment builds produce the ignored runtime client required by the backend.
+- The root `postinstall` and production build scripts generate the ignored runtime
+  client required by the backend, including on deployment platforms that bundle
+  the API after dependency installation.
 - Run `npm run prisma:generate` after dependency installation and before starting
   the backend. The checked-in source schema generates ignored TypeScript and
   JavaScript client output; generated code is intentionally not committed.
