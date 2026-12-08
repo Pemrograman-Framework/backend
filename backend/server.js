@@ -72,7 +72,7 @@ app.use((err, req, res, next) => {
   }
   res.status(status).json({
     status: 'error',
-    message: status >= 500 ? 'Terjadi kesalahan pada server.' : err.message,
+    message: status === 502 ? err.message : status >= 500 ? 'Terjadi kesalahan pada server.' : err.message,
     ...(status >= 500 ? { request_id: req.requestId } : {}),
     ...(err.errors ? { errors: err.errors } : {}),
   });
