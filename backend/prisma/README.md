@@ -24,10 +24,9 @@ the current database; it is not permission to change a deployed database.
   protected CA file; the runtime adapter continues to use `DB_SSL_CA`.
 - Generate and validate the client with `npm run prisma:generate` and
   `npm run prisma:validate`.
-- The client source and compiled runtime are generated under `backend/generated`
-  and `backend/generated-runtime`, so a Vercel project rooted at `backend` can
-  resolve the runtime import during bundling. Only the generated Prisma subfolders
-  are ignored; their tracked `package.json` files keep generated JavaScript ESM.
+- Prisma generates the standard `@prisma/client` package in `node_modules`.
+  The runtime imports that package rather than compiling generated client source
+  into a separate module, avoiding a Vercel serverless bundling failure.
 - From the repository root, run `npm run prisma:generate`. When the Vercel root
   directory is `backend`, its package also provides `npm run prisma:generate`.
 - The root and backend package build scripts both generate the client. The root
@@ -39,8 +38,7 @@ the current database; it is not permission to change a deployed database.
   before using data/auth routes; the Vercel health endpoint does not require DB
   access.
 - Run `npm run prisma:generate` after dependency installation and before starting
-  the backend. The checked-in source schema generates ignored TypeScript and
-  JavaScript client output; generated code is intentionally not committed.
+  the backend. Generated client code is intentionally not committed.
 
 ## Dependency audit status
 

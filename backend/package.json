@@ -6,7 +6,7 @@
   "scripts": {
     "build": "npm run prisma:generate",
     "postinstall": "npm run prisma:generate",
-    "prisma:generate": "prisma generate --schema prisma/schema.prisma && tsc --project prisma/tsconfig.runtime.json"
+    "prisma:generate": "prisma generate --schema prisma/schema.prisma"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "7.10.1",
