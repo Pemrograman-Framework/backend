@@ -83,7 +83,8 @@ app.use((err, req, res, next) => {
 });
 
 const { bootstrap } = require('./database/bootstrap');
-const bootstrapPromise = bootstrap();
+const isVercel = process.env.VERCEL === '1';
+const bootstrapPromise = isVercel ? Promise.resolve({ ok: true }) : bootstrap();
 
 async function handler(req, res) {
   const result = await bootstrapPromise;
@@ -97,7 +98,7 @@ async function handler(req, res) {
 module.exports = handler;
 
 // Siapkan database sebelum menerima request lokal.
-if (require.main === module) {
+if (require.main === module && !isVercel) {
   bootstrapPromise
   .then((r) => {
     if (!r.ok) {

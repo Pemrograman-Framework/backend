@@ -34,6 +34,10 @@ the current database; it is not permission to change a deployed database.
   build then runs Next.js; the backend build prepares the API runtime only.
 - Vercel's explicit `buildCommand` in `vercel.json` runs `npm run build`, which
   resolves to the correct build script for either configured root directory.
+- Vercel runtime skips the local database bootstrap, which can create/alter tables
+  and seed sample records. Provision and verify the database schema separately
+  before using data/auth routes; the Vercel health endpoint does not require DB
+  access.
 - Run `npm run prisma:generate` after dependency installation and before starting
   the backend. The checked-in source schema generates ignored TypeScript and
   JavaScript client output; generated code is intentionally not committed.
