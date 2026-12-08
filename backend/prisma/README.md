@@ -27,6 +27,8 @@ the current database; it is not permission to change a deployed database.
 - The root `postinstall` and production build scripts generate the ignored runtime
   client required by the backend, including on deployment platforms that bundle
   the API after dependency installation.
+- The Vercel API project has an explicit `buildCommand` in `vercel.json` so the
+  runtime client is generated before Vercel bundles the Express entrypoint.
 - Run `npm run prisma:generate` after dependency installation and before starting
   the backend. The checked-in source schema generates ignored TypeScript and
   JavaScript client output; generated code is intentionally not committed.
