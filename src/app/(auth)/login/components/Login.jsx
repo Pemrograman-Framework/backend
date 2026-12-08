@@ -90,13 +90,44 @@ export default function Login({ onLogin }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password: pw }),
       })
-      if (!response.ok) throw new Error('Login gagal.')
-      const { user } = await response.json()
-      onLogin(user)
+      const data = await response.json().catch(() => ({}))
+      if (response.status === 401) {
+        const remaining = left - 1
+        setLeft(remaining)
+        setErr({
+          form: true,
+          pw: remaining > 0
+            ? `Email atau kata sandi salah. Sisa percobaan: ${remaining} kali.`
+            : 'Batas percobaan tercapai. Silakan reset password.',
+        })
+        return
+      }
+      if (!response.ok) {
+        setErr({
+          form: true,
+          formTitle: response.status >= 500 ? 'Backend gagal memproses login' : 'Login gagal',
+          formMessage: [
+            data.message || `Permintaan gagal (HTTP ${response.status}).`,
+            data.request_id ? `ID permintaan: ${data.request_id}` : '',
+          ].filter(Boolean).join(' '),
+        })
+        return
+      }
+      if (!data.user) {
+        setErr({
+          form: true,
+          formTitle: 'Respons backend tidak valid',
+          formMessage: 'Backend tidak mengirim data akun. Periksa Runtime Logs.',
+        })
+        return
+      }
+      onLogin(data.user)
     } catch {
-      const remaining = left - 1
-      setLeft(remaining)
-      setErr({ form: true, pw: remaining > 0 ? `Kata sandi salah atau backend tidak tersedia. Sisa percobaan: ${remaining} kali.` : 'Akun terkunci sementara. Silakan reset password.' })
+      setErr({
+        form: true,
+        formTitle: 'Backend tidak dapat dihubungi',
+        formMessage: 'Periksa URL API dan status deployment backend, lalu coba lagi.',
+      })
     } finally {
       setLoading(false)
     }
@@ -110,7 +141,7 @@ export default function Login({ onLogin }) {
       <form onSubmit={submit} noValidate>
         <img className="form-logo" src="/anna-brew-logo.png" alt="Anna Brew" />
         <h2>Masuk ke Dashboard</h2><p className="muted">Gunakan kredensial staff resmi Anda untuk mengakses sistem.</p>
-        {err.form && <div className="alert"><AlertCircle size={16} /><div><b>Email atau kata sandi tidak sesuai</b><p>Periksa kembali email dan kata sandi Anda, lalu coba lagi.</p></div></div>}
+        {err.form && <div className="alert"><AlertCircle size={16} /><div><b>{err.formTitle || 'Email atau kata sandi tidak sesuai'}</b><p>{err.formMessage || 'Periksa kembali email dan kata sandi Anda, lalu coba lagi.'}</p></div></div>}
         <div className={`field ${err.email || err.form ? 'bad' : ''}`}><label>Alamat Email</label><input value={email} onChange={(e) => { setEmail(e.target.value); setErr({}) }} />{err.email && <small className="msg">{err.email}</small>}</div>
         <div className={`field ${err.pw ? 'bad' : ''}`}><label>Kata Sandi</label><div className="pw"><input type={show ? 'text' : 'password'} value={pw} placeholder="Masukkan kata sandi" onChange={(e) => { setPw(e.target.value); setErr({}) }} /><button type="button" onClick={() => setShow(!show)}>{show ? <Eye size={16} /> : <EyeOff size={16} />}</button></div>{err.pw && <small className="msg">{err.pw}</small>}</div>
         <button className="btn primary big" disabled={left <= 0 || loading}>{loading ? 'Memeriksa...' : 'Masuk Sekarang'}</button>
