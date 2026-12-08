@@ -5,14 +5,14 @@ const connectionOptions = require('../database/connectionOptions');
 const SINGLETON_KEY = '__annaBrewPrismaClientPromise__';
 
 /**
- * @typedef {import('../../generated-runtime/prisma/client.js').PrismaClient} PrismaClient
+ * @typedef {import('../generated-runtime/prisma/client.js').PrismaClient} PrismaClient
  * @typedef {Promise<PrismaClient>} ClientPromise
  */
 
 /** @returns {Promise<PrismaClient>} */
 async function createClient() {
   const [{ PrismaClient }, { PrismaMariaDb }] = await Promise.all([
-    import('../../generated-runtime/prisma/client.js'),
+    import('../generated-runtime/prisma/client.js'),
     import('@prisma/adapter-mariadb'),
   ]);
   const options = connectionOptions();
