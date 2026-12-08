@@ -24,7 +24,6 @@ const titles = {
 
 export default function App() {
   const [user, setUser, userLoaded] = useStoredState('ab-user', null)
-  const [token, setToken] = useStoredState('ab-token', null)
   const [db, setDb] = useState(seed)
   const [dbLoaded, setDbLoaded] = useState(false)
   const [apiError, setApiError] = useState('')
@@ -37,18 +36,23 @@ export default function App() {
   const [q, setQ] = useState('')
   const [toast, setToast] = useState(null)
   const [bye, setBye] = useState(false)
+  useEffect(() => {
+    try {
+      window.localStorage.removeItem('ab-token')
+    } catch (error) {
+      console.error('Unable to clear legacy browser session token.', error)
+    }
+  }, [])
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t) } }, [toast])
   useEffect(() => {
     if (!userLoaded || !user) return
     let active = true
     fetch(`${apiBaseUrl}/data`, {
       credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     })
       .then(async (response) => {
         if (response.status === 401) {
           setUser(null)
-          setToken(null)
           throw new Error('Sesi berakhir. Silakan masuk kembali.')
         }
         if (!response.ok) throw new Error('Backend tidak dapat memuat data.')
@@ -65,7 +69,7 @@ export default function App() {
       })
       .finally(() => { if (active) setDbLoaded(true) })
     return () => { active = false }
-  }, [setToken, setUser, token, user, userLoaded])
+  }, [setUser, user, userLoaded])
   const go = (p) => { router.push(p); window.scrollTo(0, 0) }
   // Kirim satu perubahan ke backend (id sementara dari item baru diganti id asli dari server)
   const send = async (key, op) => {
@@ -84,13 +88,11 @@ export default function App() {
       credentials: 'include',
       headers: {
         ...(body ? { 'Content-Type': 'application/json' } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
     })
     if (response.status === 401) {
       setUser(null)
-      setToken(null)
       throw new Error('Sesi berakhir. Silakan masuk kembali.')
     }
     const data = await response.json().catch(() => ({}))
@@ -101,7 +103,6 @@ export default function App() {
     try {
       const response = await fetch(`${apiBaseUrl}/data`, {
         credentials: 'include',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       })
       if (!response.ok) return
       const data = await response.json()
@@ -145,22 +146,21 @@ export default function App() {
     fetch(`${apiBaseUrl}/auth/logout`, {
       method: 'POST',
       credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     })
       .catch(() => {})
-      .finally(() => { setDbLoaded(false); setToken(null); setUser(null); go('/') })
+      .finally(() => { setDbLoaded(false); setUser(null); go('/') })
   }
 
   if (!userLoaded || (user && !dbLoaded)) {
     return <div className="app-loading" role="status" aria-label="Memuat aplikasi" />
   }
 
-  if (!user) return <Login onLogin={(u, t) => { setDbLoaded(false); setToken(t); setUser(u); go('/dashboard') }} />
+  if (!user) return <Login onLogin={(u) => { setDbLoaded(false); setUser(u); go('/dashboard') }} />
 
   const [, page = 'dashboard', sub] = pathname.split('/')
   const key = titles[page] ? page : 'dashboard'
   const open = db.discrepancies.filter((d) => !['Selesai', 'Ditutup'].includes(d.st)).length
-  const c = { db, set, go, q, notify, user, token, open, sub }
+  const c = { db, set, go, q, notify, user, open, sub }
   const nav = [['dashboard', 'Dashboard', LayoutDashboard, 0, 'Home'], ['monitoring', 'Monitoring PO', FileText, 0, 'PO'], ['discrepancy', 'Review Discrepancy', AlertTriangle, open, 'Review'], ['master', 'Master Data', Database, 0, 'Master'], ['users', 'Kelola User', UsersIcon, 0, 'User']]
   const [h, s] = titles[key]
   const Page = { dashboard: Dashboard, monitoring: Monitoring, discrepancy: Discrepancy, master: MasterData, users: Users }[key]

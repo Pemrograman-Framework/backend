@@ -3,7 +3,6 @@ import { Eye, EyeOff, AlertCircle } from 'lucide-react'
 import { Modal } from '../../../components/ui/ui.jsx'
 import { apiBaseUrl } from '../../../../lib/api.js'
 
-const PASS = 'Anna2026!'
 const authRequest = async (endpoint, body) => {
   let response
   try {
@@ -21,7 +20,7 @@ const authRequest = async (endpoint, body) => {
 }
 
 export default function Login({ onLogin }) {
-  const [email, setEmail] = useState('ayupatricia@gmail.com'), [pw, setPw] = useState(''), [show, setShow] = useState(false)
+  const [email, setEmail] = useState(''), [pw, setPw] = useState(''), [show, setShow] = useState(false)
   const [err, setErr] = useState({}), [left, setLeft] = useState(3), [forgot, setForgot] = useState(false)
   const [forgotStep, setForgotStep] = useState('email'), [otp, setOtp] = useState(''), [resetToken, setResetToken] = useState('')
   const [newPassword, setNewPassword] = useState(''), [confirmPassword, setConfirmPassword] = useState('')
@@ -92,8 +91,8 @@ export default function Login({ onLogin }) {
         body: JSON.stringify({ email, password: pw }),
       })
       if (!response.ok) throw new Error('Login gagal.')
-      const { user, token } = await response.json()
-      onLogin(user, token)
+      const { user } = await response.json()
+      onLogin(user)
     } catch {
       const remaining = left - 1
       setLeft(remaining)
@@ -116,7 +115,6 @@ export default function Login({ onLogin }) {
         <div className={`field ${err.pw ? 'bad' : ''}`}><label>Kata Sandi</label><div className="pw"><input type={show ? 'text' : 'password'} value={pw} placeholder="Masukkan kata sandi" onChange={(e) => { setPw(e.target.value); setErr({}) }} /><button type="button" onClick={() => setShow(!show)}>{show ? <Eye size={16} /> : <EyeOff size={16} />}</button></div>{err.pw && <small className="msg">{err.pw}</small>}</div>
         <button className="btn primary big" disabled={left <= 0 || loading}>{loading ? 'Memeriksa...' : 'Masuk Sekarang'}</button>
         <a className="link" onClick={startForgot}>Lupa Password?</a>
-        <p className="hint">Demo: ayupatricia@gmail.com · kata sandi {PASS}</p>
       </form>
       {forgot && (
         <Modal title="Lupa Password" sub={forgotStep === 'email' ? 'Masukkan email akun untuk menerima kode OTP.' : undefined} onClose={() => setForgot(false)}>

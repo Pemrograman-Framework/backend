@@ -5,7 +5,7 @@ import { Badge, Modal } from '../../components/ui/ui.jsx'
 import { apiBaseUrl } from '../../../lib/api.js'
 
 export default function Users({ c }) {
-  const { db, set, notify, user, token } = c
+  const { db, set, notify, user } = c
   const [passwordUser, setPasswordUser] = useState(null)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -30,7 +30,6 @@ export default function Users({ c }) {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ password }),
       })
@@ -50,7 +49,7 @@ export default function Users({ c }) {
         blank={{ nama: '', email: '', lokasi: '', role: '', st: 'Aktif', gabung: '' }}
         cols={[{ k: 'nama', l: 'NAMA', bold: true }, { k: 'email', l: 'EMAIL' }, { k: 'lokasi', l: 'LOKASI' }, { k: 'role', l: 'ROLE', render: (r) => <Badge t={r.role} /> }]}
         fields={[{ k: 'nama', l: 'Nama Lengkap', req: 1, full: 1 }, { k: 'email', l: 'Alamat Email', req: 1, type: 'email', full: 1 }, { k: 'lokasi', l: 'Lokasi', req: 1, full: 1 }, { k: 'role', l: 'Role', req: 1, opts: ['Admin', 'Manager', 'Staff', 'Staff Gudang'] }, { k: 'st', l: 'Status Akun', opts: ['Aktif', 'Nonaktif'] }]}
-        onSave={(r, isNew) => { set('users', (l) => (isNew ? [...l, r] : l.map((x) => (x.id === r.id ? r : x)))); notify('User berhasil disimpan!', `${r.nama} (${r.role}).${isNew ? ' Password awal: Anna2026! (bisa diganti lewat Lupa Password).' : ''}`) }}
+        onSave={(r, isNew) => { set('users', (l) => (isNew ? [...l, r] : l.map((x) => (x.id === r.id ? r : x)))); notify('User berhasil disimpan!', `${r.nama} (${r.role}).${isNew ? ' Password awal ditetapkan server; gunakan tombol kunci untuk mengaturnya.' : ''}`) }}
         onDelete={(r) => { set('users', (l) => l.filter((x) => x.id !== r.id)); notify('User dihapus', r.nama) }}
         extra={canManage ? (r) => <button className="icon amber" title="Ganti password" aria-label={`Ganti password ${r.nama}`} onClick={() => { setPasswordUser(r); setPasswordError('') }}><KeyRound size={14} /></button> : undefined} />
       {passwordUser && (

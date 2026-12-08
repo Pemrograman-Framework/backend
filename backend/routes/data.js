@@ -199,7 +199,7 @@ router.get('/', wrap(async (req, res) => {
     loadUsers(),
     loadDiscrepancies(),
   ]);
-  res.json({ pos, suppliers, products, users, discrepancies });
+  res.json({ status: 'success', pos, suppliers, products, users, discrepancies });
 }));
 
 router.put('/users/:id/password', requireRole(...MANAGERS), wrap(async (req, res) => {

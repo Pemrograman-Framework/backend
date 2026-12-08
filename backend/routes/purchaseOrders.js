@@ -3,6 +3,7 @@ const { parseImage, imageName } = require('../utils/uploads');
 const pool = require('../db');
 const { wrap, httpError } = require('../utils/http');
 const { tokens, like } = require('../utils/search');
+const { requireRole } = require('../middleware/auth');
 
 // PO yang lewat tanggal perkiraan tiba dan belum diterima ditampilkan sebagai "overdue"
 const DISPLAY =
@@ -10,6 +11,8 @@ const DISPLAY =
 const ACTIVE = ['pending', 'approved', 'shipping', 'partial'];
 const FILTERS = { selesai: ['completed'], rusak: ['damaged'], proses: ACTIVE, batal: ['cancelled'] };
 const ISSUE_TYPES = ['Kerusakan Barang', 'Barang Kurang', 'Salah Barang'];
+const MANAGERS = ['Admin', 'Manager'];
+const RECEIVING_ROLES = [...MANAGERS, 'Staff Gudang'];
 
 async function loadPo(db, id) {
   const [rows] = await db.query(
@@ -137,7 +140,7 @@ router.post('/', wrap(async (req, res) => {
 }));
 
 // PATCH /api/purchase-orders/:id/status   { status: approved|shipping|cancelled }
-router.patch('/:id(\\d+)/status', wrap(async (req, res) => {
+router.patch('/:id(\\d+)/status', requireRole(...MANAGERS), wrap(async (req, res) => {
   const next = String((req.body || {}).status || '');
   if (!['approved', 'shipping', 'cancelled'].includes(next)) throw httpError(422, 'Status tidak valid.');
   const [rows] = await pool.query('SELECT status FROM purchase_orders WHERE id=?', [req.params.id]);
@@ -152,7 +155,7 @@ router.patch('/:id(\\d+)/status', wrap(async (req, res) => {
 
 // POST /api/purchase-orders/:id/receive
 // { items: [{ item_id, good, damaged }], discrepancy?: { item_id, type, description, photo_data } }
-router.post('/:id(\\d+)/receive', wrap(async (req, res) => {
+router.post('/:id(\\d+)/receive', requireRole(...RECEIVING_ROLES), wrap(async (req, res) => {
   const id = Number(req.params.id);
   const { items, discrepancy } = req.body || {};
   if (!Array.isArray(items) || !items.length) throw httpError(422, 'Data penerimaan kosong.');
