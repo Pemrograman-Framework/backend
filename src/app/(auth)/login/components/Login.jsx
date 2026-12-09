@@ -1,7 +1,12 @@
+'use client'
+
 import { useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff, AlertCircle } from 'lucide-react'
 import { Modal } from '../../../components/ui/ui.jsx'
-import { apiBaseUrl } from '../../../../lib/api.js'
+import { apiBaseUrl, errorMessage } from '../../../../lib/api.js'
+import { loginSchema, forgotEmailSchema, otpSchema, newPasswordSchema, firstError } from '../../../../lib/schemas.js'
 
 const authRequest = async (endpoint, body) => {
   let response
@@ -15,12 +20,18 @@ const authRequest = async (endpoint, body) => {
     throw new Error('Backend tidak tersedia. Coba lagi setelah server aktif.')
   }
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.message || 'Permintaan gagal. Coba lagi.')
+  if (!response.ok) throw new Error(errorMessage(data, 'Permintaan gagal. Coba lagi.'))
   return data
 }
 
 export default function Login({ onLogin }) {
-  const [email, setEmail] = useState(''), [pw, setPw] = useState(''), [show, setShow] = useState(false)
+  const { register, handleSubmit, control, setValue, formState: { errors: fieldErrors } } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  })
+  const email = useWatch({ control, name: 'email' })
+  const setEmail = (value) => setValue('email', value)
+  const [show, setShow] = useState(false)
   const [err, setErr] = useState({}), [left, setLeft] = useState(3), [forgot, setForgot] = useState(false)
   const [forgotStep, setForgotStep] = useState('email'), [otp, setOtp] = useState(''), [resetToken, setResetToken] = useState('')
   const [newPassword, setNewPassword] = useState(''), [confirmPassword, setConfirmPassword] = useState('')
@@ -36,7 +47,8 @@ export default function Login({ onLogin }) {
     setForgot(true)
   }
   const sendOtp = async () => {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setForgotError('Masukkan alamat email dengan format yang benar.')
+    const emailError = firstError(forgotEmailSchema, { email })
+    if (emailError) return setForgotError(emailError)
     setForgotLoading(true)
     setForgotError('')
     try {
@@ -49,7 +61,8 @@ export default function Login({ onLogin }) {
     }
   }
   const verifyOtp = async () => {
-    if (!/^\d{4}$/.test(otp)) return setForgotError('Masukkan kode OTP 4 digit.')
+    const otpError = firstError(otpSchema, { otp })
+    if (otpError) return setForgotError(otpError)
     setForgotLoading(true)
     setForgotError('')
     try {
@@ -63,8 +76,8 @@ export default function Login({ onLogin }) {
     }
   }
   const resetPassword = async () => {
-    if (newPassword.length < 8) return setForgotError('Gunakan password minimal 8 karakter.')
-    if (newPassword !== confirmPassword) return setForgotError('Konfirmasi password tidak sama.')
+    const passwordError = firstError(newPasswordSchema, { password: newPassword, confirmPassword })
+    if (passwordError) return setForgotError(passwordError)
     setForgotLoading(true)
     setForgotError('')
     try {
@@ -76,19 +89,15 @@ export default function Login({ onLogin }) {
       setForgotLoading(false)
     }
   }
-  const submit = async (e) => {
-    e.preventDefault()
-    const n = {}
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) n.email = 'Pastikan format email sudah benar.'
-    if (!pw) n.pw = 'Kata sandi wajib diisi.'
-    if (Object.keys(n).length) return setErr(n)
+  const submit = async ({ email: loginEmail, password: pw }) => {
+    setErr({})
     setLoading(true)
     try {
       const response = await fetch(`${apiBaseUrl}/auth/login`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password: pw }),
+        body: JSON.stringify({ email: loginEmail, password: pw }),
       })
       const data = await response.json().catch(() => ({}))
       if (response.status === 401) {
@@ -107,7 +116,7 @@ export default function Login({ onLogin }) {
           form: true,
           formTitle: response.status >= 500 ? 'Backend gagal memproses login' : 'Login gagal',
           formMessage: [
-            data.message || `Permintaan gagal (HTTP ${response.status}).`,
+            errorMessage(data, `Permintaan gagal (HTTP ${response.status}).`),
             data.request_id ? `ID permintaan: ${data.request_id}` : '',
           ].filter(Boolean).join(' '),
         })
@@ -138,12 +147,12 @@ export default function Login({ onLogin }) {
         <span className="hero-orb o1" /><span className="hero-orb o2" />
         <img className="hero-logo" src="/anna-brew-logo-white.png" alt="Anna Brew" />
         <small>© 2026 ANNA BREW Coffee Roasters. All rights reserved.</small></div>
-      <form onSubmit={submit} noValidate>
+      <form onSubmit={handleSubmit(submit)} noValidate>
         <img className="form-logo" src="/anna-brew-logo.png" alt="Anna Brew" />
         <h2>Masuk ke Dashboard</h2><p className="muted">Gunakan kredensial staff resmi Anda untuk mengakses sistem.</p>
         {err.form && <div className="alert"><AlertCircle size={16} /><div><b>{err.formTitle || 'Email atau kata sandi tidak sesuai'}</b><p>{err.formMessage || 'Periksa kembali email dan kata sandi Anda, lalu coba lagi.'}</p></div></div>}
-        <div className={`field ${err.email || err.form ? 'bad' : ''}`}><label>Alamat Email</label><input value={email} onChange={(e) => { setEmail(e.target.value); setErr({}) }} />{err.email && <small className="msg">{err.email}</small>}</div>
-        <div className={`field ${err.pw ? 'bad' : ''}`}><label>Kata Sandi</label><div className="pw"><input type={show ? 'text' : 'password'} value={pw} placeholder="Masukkan kata sandi" onChange={(e) => { setPw(e.target.value); setErr({}) }} /><button type="button" onClick={() => setShow(!show)}>{show ? <Eye size={16} /> : <EyeOff size={16} />}</button></div>{err.pw && <small className="msg">{err.pw}</small>}</div>
+        <div className={`field ${fieldErrors.email || err.form ? 'bad' : ''}`}><label>Alamat Email</label><input {...register('email', { onChange: () => setErr({}) })} />{fieldErrors.email && <small className="msg">{fieldErrors.email.message}</small>}</div>
+        <div className={`field ${err.pw || fieldErrors.password ? 'bad' : ''}`}><label>Kata Sandi</label><div className="pw"><input type={show ? 'text' : 'password'} placeholder="Masukkan kata sandi" {...register('password', { onChange: () => setErr({}) })} /><button type="button" onClick={() => setShow(!show)}>{show ? <Eye size={16} /> : <EyeOff size={16} />}</button></div>{(fieldErrors.password || err.pw) && <small className="msg">{fieldErrors.password?.message || err.pw}</small>}</div>
         <button className="btn primary big" disabled={left <= 0 || loading}>{loading ? 'Memeriksa...' : 'Masuk Sekarang'}</button>
         <a className="link" onClick={startForgot}>Lupa Password?</a>
       </form>

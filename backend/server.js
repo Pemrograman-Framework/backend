@@ -6,6 +6,7 @@ const { randomBytes } = require('crypto');
 const auth = require('./middleware/auth');
 const pool = require('./db');
 const { UPLOAD_DIR } = require('./utils/uploads');
+const { standardizeResponse } = require('./utils/response');
 
 const app = express();
 // Web (Next.js) memakai cookie, jadi CORS harus menyebut origin secara eksplisit.
@@ -25,6 +26,7 @@ app.use('/api', (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
+app.use('/api', standardizeResponse);
 app.get('/uploads/:name', async (req, res, next) => {
   const name = String(req.params.name || '');
   if (!/^[\w.-]+$/.test(name)) return res.status(404).end();
